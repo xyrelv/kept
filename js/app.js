@@ -819,7 +819,7 @@ document.addEventListener('focusout', (e) => { // settings fields: re-render hom
 function boot() {
   const params = new URLSearchParams(location.search);
   if (params.has('demo') && !state.settings.onboarded) state = demoState();
-  if (params.get('dev') === 'pro') state.settings.licenseKey = 'DEV';
+  if (params.get('dev') === 'pro' && ['localhost', '127.0.0.1'].includes(location.hostname)) state.settings.licenseKey = 'DEV';
   if (params.has('tab')) ui.tab = params.get('tab');
   if (params.has('onb')) { ui.onb = Number(params.get('onb')); ui.onbData = { currency: '$|0', pay: '1240', cycle: 'monthly', next: D.addDays(T(), 4), hourly: '14', envs: S.defaultEnvelopes(1240) }; }
   S.processDue(state); S.save(state);
