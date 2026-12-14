@@ -1,0 +1,71 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Kept flow test</title></head>
+<body><pre id="out">running</pre><iframe id="f" width="390" height="844" src="about:blank"></iframe>
+<script type="module">
+// End-to-end click-through of a fresh install. Run: chrome --headless --dump-dom http://127.0.0.1:8765/tests/flow.html
+const out = document.getElementById('out'); const f = document.getElementById('f');
+const log = []; let fails = 0;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const ok = (cond, msg) => { log.push((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) fails++; };
+localStorage.removeItem('kept.v1');
+f.src = '../?nosw';
+await new Promise((r) => (f.onload = r)); await wait(400);
+const w = f.contentWindow; const d = f.contentDocument;
+const errors = []; w.addEventListener('error', (e) => errors.push(e.message));
+const $ = (s) => d.querySelector(s);
+const click = async (s) => { const el = typeof s === 'string' ? $(s) : s; if (!el) { ok(false, 'missing ' + s); return; } el.click(); await wait(60); };
+const type = async (s, v) => { const el = $(s); if (!el) { ok(false, 'missing ' + s); return; } el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); el.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(40); };
+const st = () => JSON.parse(localStorage.getItem('kept.v1') || '{}');
+try {
+  ok(d.body.textContent.includes('Buy it once'), 'welcome screen');
+  await click('[data-act=onbNext]'); await type('#o1', '1000'); await type('#o4', '10'); await click('[data-act=onbNext]');
+  ok(d.querySelectorAll('[data-bind^="onbData.envs"]').length >= 7, 'default envelopes listed');
+  await click('[data-act=onbFinish]');
+  ok(st().settings?.onboarded === true, 'onboarded saved');
+  ok(d.body.textContent.includes('Safe to spend today'), 'home renders');
+  ok(d.body.textContent.includes('Pro trial · 7 days left'), 'trial badge');
+  // quick add
+  await click('[data-act=openQuick]'); await type('#qa', 'coffee 4.50');
+  ok($('#quick-preview')?.textContent.includes('$4.50'), 'quick preview parses amount');
+  await click('[data-act=quickAdd]');
+  ok(st().transactions.length === 1 && st().transactions[0].amount === 4.5, 'transaction saved');
+  ok(!!$('.toast'), 'toast shown'); await click('[data-act=undo]');
+  ok(st().transactions.length === 0, 'undo removes transaction');
+  await click('[data-act=openQuick]'); await click('[data-act=sugg][data-i="0"]');
+  ok(st().transactions.length === 1, 'suggestion adds in one tap');
+  // envelope sheet + move
+  await click('[data-act=openEnv]'); await type('#mv', '10'); await click('[data-act=moveMoney]');
+  ok(st().moves.length === 1, 'move money saved'); await click('[data-act=closeSheet].iconbtn');
+  // calendar + plan
+  await click('[data-act=tab][data-tab=calendar]'); ok(!!$('.cal'), 'calendar renders');
+  await click('[data-act=openPlan]'); await type('#pn', 'Drinks'); await click('[data-act=planBudget][data-b="30"]'); await click('[data-act=planSave]');
+  ok(st().plans.length === 1 && st().plans[0].budget === 30, 'plan saved');
+  ok(d.body.textContent.includes('Drinks'), 'plan shown on day');
+  // afford
+  await click('[data-act=tab][data-tab=afford]'); await type('#af', 'shoes 50'); await click('[data-act=check]');
+  ok(!!$('.inkc .h1'), 'afford verdict: ' + ($('.inkc .h1')?.textContent || ''));
+  await click('[data-act=waitAdd]');
+  ok(st().waitlist.length === 1, 'added to wait list');
+  // subscriptions
+  await click('[data-act=tab][data-tab=subs]'); await type('#sq', 'spot');
+  await click('#subs-results [data-act=subPick]'); ok(($('#sn')?.value || '').includes('Spotify') && Number($('#sa')?.value) > 0, 'sub prefilled from database: ' + $('#sn')?.value);
+  await click('[data-act=subSave]'); ok(st().subscriptions.length === 1, 'subscription saved');
+  // settings: change pay, envelope budget, PIN
+  await click('[data-act=tab][data-tab=home]'); await click('[data-act=openSettings]');
+  await type('#s1', '1200'); ok(st().settings.payAmount === 1200, 'pay edited');
+  await click('[data-act=pinToggle]'); for (const k of [1, 2, 3, 4, 1, 2, 3, 4]) await click(`[data-act=pinKey][data-k="${k}"]`); await wait(200);
+  ok(!!st().settings.pinHash, 'PIN set');
+  await click('[data-act=pinToggle]'); ok(!st().settings.pinHash, 'PIN removed');
+  // free limits after trial
+  const s = st(); s.settings.trialStart = '2000-01-01'; localStorage.setItem('kept.v1', JSON.stringify(s));
+  w.location.reload(); await new Promise((r) => (f.onload = r)); await wait(400);
+  const d2 = f.contentDocument; const $2 = (q) => d2.querySelector(q);
+  ok(d2.body.textContent.includes('Get Pro'), 'trial over: Get Pro badge');
+  $2('[data-act=tab][data-tab=afford]').click(); await wait(60);
+  const inp = $2('#af'); inp.value = 'bag 30'; inp.dispatchEvent(new w.Event('input', { bubbles: true }));
+  $2('[data-act=check]').click(); await wait(60); ok(!!$2('.inkc .h1'), 'first free check works');
+  $2('[data-act=check]').click(); await wait(60); ok(!!$2('.sheet.dark'), 'second check opens Pro');
+} catch (e) { ok(false, 'exception: ' + e.message); }
+ok(errors.length === 0, 'no page errors ' + errors.join(' | '));
+out.textContent = `RESULT ${fails ? 'FAILED ' + fails : 'ALL PASSED'}\n` + log.join('\n');
+</script></body></html>

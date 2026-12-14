@@ -1,0 +1,10 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Kept test frame</title>
+<style>html,body{margin:0;background:#888}iframe{border:0;display:block;background:#fff}</style></head>
+<body><iframe id="f" width="390" height="844"></iframe>
+<script>
+const p = new URLSearchParams(location.search);
+const f = document.getElementById('f');
+f.height = p.get('h') || 844;
+f.src = '../' + (p.get('q') ? '?' + p.get('q') : '');
+</script></body></html>

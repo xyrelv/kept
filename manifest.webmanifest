@@ -1,0 +1,20 @@
+{
+  "name": "Kept: the budget app you buy once",
+  "short_name": "Kept",
+  "description": "Know what's safe to spend, plan nights out, split bills, and ask “can I afford it?” before you pay. No subscription, no bank login.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F4EF",
+  "theme_color": "#16181D",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Quick add", "short_name": "Add", "url": "./?sheet=quick", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Can I afford it?", "short_name": "Afford?", "url": "./?tab=afford", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
